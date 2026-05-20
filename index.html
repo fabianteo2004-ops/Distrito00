@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Distrito 00 Café & Copas | Coslada, Madrid</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=Inter:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+      --negro: #0e0804;
+      --dorado: #c9a84c;
+      --dorado-claro: #e8c97a;
+      --crema: #f5f0e8;
+      --gris: #8a7a6a;
+    }
+    html { scroll-behavior: smooth; }
+    body { background: #0e0804; color: var(--crema); font-family: 'Inter', sans-serif; overflow-x: hidden; }
+
+    /* ── 3D CANVAS ── */
+    #bg3d {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* ── ENCIMA DEL CANVAS ── */
+    nav, #hero, #nosotros, #carta, #galeria, #horarios, #mapa-wrap, #instagram, footer {
+      position: relative;
+      z-index: 1;
+    }
+
+    /* ── NAVBAR ── */
+    nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      padding: 1.5rem 4rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: background 0.4s, padding 0.4s;
+    }
+    nav.scrolled {
+      background: rgba(14,7,2,0.96);
+      backdrop-filter: blur(14px);
+      padding: 0.9rem 4rem;
+      border-bottom: 1px solid rgba(201,168,76,0.15);
+    }
+    .nav-logo {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--dorado);
+      letter-spacing: 0.05em;
+      text-decoration: none;
+    }
+    .nav-links { display: flex; gap: 2.5rem; list-style: none; }
+    .nav-links a {
+      color: var(--crema);
+      text-decoration: none;
+      font-size: 0.82rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      opacity: 0.75;
+      transition: opacity 0.3s, color 0.3s;
+    }
+    .nav-links a:hover { opacity: 1; color: var(--dorado); }
+
+    /* ── HERO ── */
+    #hero {
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      overflow: hidden;
+    }
+    .hero-bg {
+      position: absolute;
+      inset: 0;
+      background-size: cover;
+      background-position: center;
+      filter: brightness(0.28);
+      transform-origin: center;
+    }
+    .hero-overlay {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at center, transparent 25%, var(--negro) 100%);
+    }
+    .hero-content { position: relative; z-index: 2; padding: 0 2rem; }
+    .hero-eyebrow {
+      font-size: 0.72rem;
+      letter-spacing: 0.38em;
+      text-transform: uppercase;
+      color: var(--dorado);
+      margin-bottom: 1.5rem;
+      opacity: 0;
+    }
+    .hero-title {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(3.5rem, 8vw, 7rem);
+      font-weight: 900;
+      line-height: 1.0;
+      letter-spacing: -0.02em;
+      color: var(--crema);
+      opacity: 0;
+      transform: translateY(40px);
+    }
+    .hero-title span { color: var(--dorado); }
+    .hero-sub {
+      margin-top: 1.5rem;
+      font-size: 1.1rem;
+      font-weight: 300;
+      color: rgba(245,240,232,0.6);
+      letter-spacing: 0.04em;
+      opacity: 0;
+      transform: translateY(20px);
+    }
+    .hero-cta {
+      margin-top: 3rem;
+      display: inline-block;
+      padding: 1rem 2.5rem;
+      border: 1px solid var(--dorado);
+      color: var(--dorado);
+      text-decoration: none;
+      font-size: 0.78rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      transition: background 0.3s, color 0.3s;
+      opacity: 0;
+    }
+    .hero-cta:hover { background: var(--dorado); color: var(--negro); }
+    .scroll-hint {
+      position: absolute;
+      bottom: 2.5rem; left: 50%;
+      transform: translateX(-50%);
+      display: flex; flex-direction: column; align-items: center; gap: 0.5rem;
+      color: rgba(245,240,232,0.35);
+      font-size: 0.68rem; letter-spacing: 0.22em; text-transform: uppercase;
+      z-index: 2;
+    }
+    .scroll-line {
+      width: 1px; height: 50px;
+      background: linear-gradient(to bottom, var(--dorado), transparent);
+      animation: sline 2s ease-in-out infinite;
+    }
+    @keyframes sline { 0%,100%{opacity:.3;transform:scaleY(1)} 50%{opacity:1;transform:scaleY(.6)} }
+
+    /* ── SECCIONES COMUNES ── */
+    .section-label {
+      font-size: 0.68rem; letter-spacing: 0.38em;
+      text-transform: uppercase; color: var(--dorado); margin-bottom: 1.2rem;
+    }
+    .section-title {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(2.2rem, 4vw, 3.5rem);
+      font-weight: 700; line-height: 1.15; color: var(--crema);
+    }
+    .divider { width: 60px; height: 1px; background: var(--dorado); margin: 2rem 0; }
+
+    /* ── NOSOTROS ── */
+    #nosotros {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 6rem; align-items: center;
+      max-width: 1400px; margin: 0 auto;
+      padding: 8rem 4rem;
+      background: rgba(18,10,4,0.88);
+    }
+    .nosotros-img { position: relative; height: 580px; overflow: hidden; }
+    .nosotros-img img { width:100%; height:100%; object-fit:cover; filter:brightness(.88); }
+    .nosotros-img::after {
+      content:''; position:absolute; inset:14px;
+      border: 1px solid rgba(201,168,76,0.25); pointer-events:none;
+    }
+    .nosotros-text p {
+      color: rgba(245,240,232,0.7); font-size:1.05rem; line-height:1.88; margin-bottom:1.5rem;
+    }
+    .nosotros-text p strong { color:var(--dorado); font-weight:500; }
+    .stats {
+      display: grid; grid-template-columns: repeat(3,1fr); gap:2rem;
+      margin-top:3rem; padding-top:3rem;
+      border-top: 1px solid rgba(201,168,76,0.15);
+    }
+    .stat-num {
+      font-family:'Playfair Display',serif; font-size:2.5rem;
+      color:var(--dorado); font-weight:700;
+    }
+    .stat-label { font-size:.73rem; color:var(--gris); letter-spacing:.1em; text-transform:uppercase; margin-top:.3rem; }
+
+    /* ── CARTA ── */
+    #carta {
+      padding: 8rem 4rem;
+      background: rgba(22,12,5,0.90);
+    }
+    #carta .inner { max-width: 1400px; margin: 0 auto; }
+    .carta-grid {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 2.5rem; margin-top: 4rem;
+    }
+    .carta-item {
+      position: relative; overflow: hidden;
+      background: rgba(12,6,2,0.9);
+      border: 1px solid rgba(201,168,76,0.12);
+      display: flex; align-items: center; justify-content: center;
+      min-height: 500px;
+    }
+    .carta-item img {
+      width:100%; height:100%; object-fit:contain;
+      display: block;
+      transition: transform 0.75s ease;
+    }
+    .carta-item:hover img { transform: scale(1.03); }
+
+    /* ── GALERÍA ── */
+    #galeria {
+      padding: 8rem 4rem;
+      background: rgba(16,9,3,0.82);
+    }
+    #galeria .inner { max-width: 1400px; margin: 0 auto; }
+    .galeria-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 1.5rem;
+      margin-top: 4rem;
+    }
+    .galeria-item { position: relative; overflow: hidden; cursor: pointer; }
+    .galeria-item:nth-child(1) { grid-column: 1 / span 2; aspect-ratio: 4/3; }
+    .galeria-item:nth-child(2) { grid-column: 3 / span 2; aspect-ratio: 4/3; }
+    .galeria-item:nth-child(3) { grid-column: 5 / span 2; aspect-ratio: 4/3; }
+    .galeria-item:nth-child(4) { grid-column: 2 / span 2; aspect-ratio: 3/4; }
+    .galeria-item:nth-child(5) { grid-column: 4 / span 2; aspect-ratio: 3/4; }
+    .galeria-item img {
+      width:100%; height:100%; object-fit:cover; display:block;
+      transition: transform 0.6s ease;
+    }
+    .galeria-item:hover img { transform: scale(1.07); }
+    .galeria-item::after {
+      content:''; position:absolute; inset:0;
+      background: linear-gradient(to top,rgba(10,10,10,.4),transparent);
+      opacity:0; transition:opacity .4s;
+    }
+    .galeria-item:hover::after { opacity:1; }
+
+    /* ── HORARIOS + CONTACTO ── */
+    #horarios {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 6rem; align-items: start;
+      max-width: 1400px; margin: 0 auto; padding: 8rem 4rem;
+      background: rgba(18,10,4,0.88);
+    }
+    .horarios-table { margin-top: 3rem; }
+    .horario-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 1.1rem 0;
+      border-bottom: 1px solid rgba(201,168,76,0.1);
+      font-size: .9rem;
+    }
+    .horario-dia { color: rgba(245,240,232,0.58); font-weight:300; letter-spacing:.05em; }
+    .horario-hora { color:var(--dorado-claro); font-weight:400; font-variant-numeric:tabular-nums; }
+    .horario-row.finde .horario-dia { color:var(--crema); font-weight:400; }
+    .contacto-info { margin-top: 3rem; }
+    .contacto-item { display:flex; align-items:flex-start; gap:1.2rem; margin-bottom:2rem; }
+    .contacto-icon {
+      width:40px; height:40px;
+      border: 1px solid rgba(201,168,76,.3);
+      display:flex; align-items:center; justify-content:center;
+      flex-shrink:0; color:var(--dorado);
+    }
+    .contacto-label { font-size:.68rem; letter-spacing:.15em; text-transform:uppercase; color:var(--gris); margin-bottom:.3rem; }
+    .contacto-value { font-size:.95rem; color:var(--crema); }
+    .contacto-value a { color:var(--crema); text-decoration:none; transition:color .3s; }
+    .contacto-value a:hover { color:var(--dorado); }
+
+    /* ── MAPA ── */
+    #mapa-wrap { padding: 0 4rem 8rem; max-width:1400px; margin:0 auto; }
+    .mapa-box {
+      position:relative; height:440px; overflow:hidden;
+      border:1px solid rgba(201,168,76,.15);
+    }
+    .mapa-box iframe {
+      width:100%; height:100%; border:none;
+      filter: grayscale(85%) invert(92%) hue-rotate(185deg) brightness(.75);
+    }
+
+    /* ── INSTAGRAM ── */
+    #instagram {
+      padding: 8rem 4rem;
+      background: rgba(22,12,5,0.90);
+      text-align: center;
+    }
+    #instagram .inner { max-width:700px; margin:0 auto; }
+    .ig-handle {
+      display:inline-flex; align-items:center; gap:.8rem;
+      margin-top:2rem; padding:1rem 2rem;
+      border:1px solid rgba(201,168,76,.3);
+      color:var(--dorado); text-decoration:none;
+      font-size:.88rem; letter-spacing:.1em;
+      transition:background .3s,color .3s,border-color .3s;
+    }
+    .ig-handle:hover { background:var(--dorado); color:var(--negro); border-color:var(--dorado); }
+
+    /* ── FOOTER ── */
+    footer {
+      background: rgba(10,5,2,0.97);
+      border-top: 1px solid rgba(201,168,76,.12);
+      padding: 3rem 4rem;
+      display: flex; justify-content:space-between; align-items:center;
+    }
+    .footer-logo { font-family:'Playfair Display',serif; font-size:1.1rem; color:var(--dorado); letter-spacing:.05em; }
+    .footer-text { font-size:.73rem; color:var(--gris); letter-spacing:.05em; }
+
+    /* ── REVEALS ── */
+    .reveal       { opacity:0; transform:translateY(50px); }
+    .reveal-left  { opacity:0; transform:translateX(-60px); }
+    .reveal-right { opacity:0; transform:translateX(60px); }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width:900px) {
+      nav, nav.scrolled { padding:1.2rem 1.5rem; }
+      .nav-links { display:none; }
+      #nosotros, #horarios { grid-template-columns:1fr; gap:3rem; padding:5rem 1.5rem; }
+      .nosotros-img { height:320px; }
+      .carta-grid { grid-template-columns:1fr; }
+      .galeria-grid { grid-template-columns:repeat(2,1fr); }
+      .galeria-item:nth-child(n) { grid-column:span 1; aspect-ratio:4/3; }
+      #galeria, #carta, #instagram { padding:5rem 1.5rem; }
+      #mapa-wrap { padding:0 1.5rem 5rem; }
+      footer { flex-direction:column; gap:1rem; text-align:center; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 3D FONDO -->
+  <canvas id="bg3d"></canvas>
+
+  <!-- NAVBAR -->
+  <nav id="navbar">
+    <a href="#hero" class="nav-logo">Distrito 00</a>
+    <ul class="nav-links">
+      <li><a href="#nosotros">Nosotros</a></li>
+      <li><a href="#carta">Carta</a></li>
+      <li><a href="#galeria">Galería</a></li>
+      <li><a href="#horarios">Horarios</a></li>
+      <li><a href="#mapa-wrap">Cómo llegar</a></li>
+    </ul>
+  </nav>
+
+  <!-- HERO -->
+  <div id="hero">
+    <div class="hero-bg" id="heroBg"
+         style="background-image:url('assets/SaveClip.App_658079014_18066703775682833_6832848350019670274_n.jpg');">
+    </div>
+    <div class="hero-overlay"></div>
+    <div class="hero-content">
+      <p class="hero-eyebrow" id="heroEyebrow">Coslada, Madrid</p>
+      <h1 class="hero-title" id="heroTitle">Distrito 00<br /><span>Café &amp; Copas</span></h1>
+      <p class="hero-sub" id="heroSub">Tu rincón para desconectar con una buena cerveza o copa</p>
+      <a href="#nosotros" class="hero-cta" id="heroCta">Descúbrenos</a>
+    </div>
+    <div class="scroll-hint">
+      <span>Scroll</span>
+      <div class="scroll-line"></div>
+    </div>
+  </div>
+
+  <!-- NOSOTROS -->
+  <section id="nosotros">
+    <div class="nosotros-img reveal-left">
+      <img src="assets/SaveClip.App_643583963_18063017099682833_496003876016518979_n.jpg"
+           alt="Bocadillo Distrito 00" />
+    </div>
+    <div class="nosotros-text reveal-right">
+      <p class="section-label">Quiénes somos</p>
+      <h2 class="section-title">Un lugar donde<br />el tiempo se detiene</h2>
+      <div class="divider"></div>
+      <p>En <strong>Distrito 00</strong> encontrarás ese ambiente que buscas: tranquilo, con personalidad y sin prisas. Un sitio donde tomarte una cerveza fría o una copa con calma, acompañado de algo rico para picar.</p>
+      <p>Abrimos <strong>todos los días</strong> desde primera hora de la mañana. Ven a desayunar, a comer o a acabar la noche. Siempre hay un momento para el Distrito.</p>
+      <div class="stats">
+        <div><div class="stat-num">7</div><div class="stat-label">Días a la semana</div></div>
+        <div><div class="stat-num">7h</div><div class="stat-label">Primera apertura</div></div>
+        <div><div class="stat-num">00</div><div class="stat-label">Nuestro distrito</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CARTA -->
+  <div id="carta">
+    <div class="inner">
+      <h2 class="section-title reveal">Carta</h2>
+      <div class="divider reveal"></div>
+      <div class="carta-grid">
+        <div class="carta-item reveal">
+          <img src="assets/carta 1.jpg" alt="Carta Distrito 00" />
+        </div>
+        <div class="carta-item reveal">
+          <img src="assets/carta2.jpg" alt="Carta Distrito 00" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GALERÍA -->
+  <div id="galeria">
+    <div class="inner">
+      <p class="section-label reveal">Galería</p>
+      <h2 class="section-title reveal">El ambiente<br />del Distrito</h2>
+      <div class="galeria-grid">
+        <div class="galeria-item">
+          <img src="assets/SaveClip.App_643541776_18063017108682833_1950700080974610752_n.jpg" alt="Bocadillo" />
+        </div>
+        <div class="galeria-item">
+          <img src="assets/SaveClip.App_654608664_18065445929682833_2043182262005667624_n.jpg" alt="Huevos Rotos con Jamón" />
+        </div>
+        <div class="galeria-item">
+          <img src="assets/SaveClip.App_655473256_18065784851682833_6293048121541113014_n.jpg" alt="Buchanan's" />
+        </div>
+        <div class="galeria-item">
+          <img src="assets/SaveClip.App_655079832_18065784833682833_6716616191804422710_n.jpg" alt="Jack Daniel's" />
+        </div>
+        <div class="galeria-item">
+          <img src="assets/SaveClip.App_654150011_18065784842682833_7418277505728456377_n.jpg" alt="The Macallan" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HORARIOS + CONTACTO -->
+  <section id="horarios">
+    <div class="reveal">
+      <p class="section-label">Horarios</p>
+      <h2 class="section-title">Siempre<br />abiertos para ti</h2>
+      <div class="divider"></div>
+      <div class="horarios-table">
+        <div class="horario-row"><span class="horario-dia">Lunes</span><span class="horario-hora">7:00 – 0:30</span></div>
+        <div class="horario-row"><span class="horario-dia">Martes</span><span class="horario-hora">7:00 – 0:30</span></div>
+        <div class="horario-row"><span class="horario-dia">Miércoles</span><span class="horario-hora">7:00 – 0:30</span></div>
+        <div class="horario-row"><span class="horario-dia">Jueves</span><span class="horario-hora">7:00 – 0:30</span></div>
+        <div class="horario-row finde"><span class="horario-dia">Viernes</span><span class="horario-hora">7:00 – 2:30</span></div>
+        <div class="horario-row finde"><span class="horario-dia">Sábado</span><span class="horario-hora">8:00 – 2:30</span></div>
+        <div class="horario-row"><span class="horario-dia">Domingo</span><span class="horario-hora">8:00 – 0:30</span></div>
+      </div>
+    </div>
+    <div class="reveal">
+      <p class="section-label">Contacto</p>
+      <h2 class="section-title">Encuéntranos<br />en Coslada</h2>
+      <div class="divider"></div>
+      <div class="contacto-info">
+        <div class="contacto-item">
+          <div class="contacto-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          </div>
+          <div>
+            <div class="contacto-label">Dirección</div>
+            <div class="contacto-value">C. del Océano Atlántico, 1<br />28821 Coslada, Madrid</div>
+          </div>
+        </div>
+        <div class="contacto-item">
+          <div class="contacto-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.63 3.4 2 2 0 0 1 3.6 1.21h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.91a16 16 0 0 0 6.08 6.08l.96-.96a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 21.79 16.92z"/></svg>
+          </div>
+          <div>
+            <div class="contacto-label">Teléfono</div>
+            <div class="contacto-value"><a href="tel:918675514">918 675 514</a></div>
+          </div>
+        </div>
+        <div class="contacto-item">
+          <div class="contacto-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
+          </div>
+          <div>
+            <div class="contacto-label">Instagram</div>
+            <div class="contacto-value"><a href="https://instagram.com/distrito00_" target="_blank">@distrito00_</a></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MAPA -->
+  <div id="mapa-wrap">
+    <div class="mapa-box reveal">
+      <iframe
+        src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3036.5!2d-3.5637!3d40.4235!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2sCalle+del+Oc%C3%A9ano+Atl%C3%A1ntico+1+Coslada!5e0!3m2!1ses!2ses!4v1"
+        allowfullscreen loading="lazy" referrerpolicy="no-referrer-when-downgrade">
+      </iframe>
+    </div>
+  </div>
+
+  <!-- INSTAGRAM -->
+  <div id="instagram">
+    <div class="inner reveal">
+      <p class="section-label">Síguenos</p>
+      <h2 class="section-title">Vive el Distrito<br />cada día</h2>
+      <div class="divider" style="margin:2rem auto;"></div>
+      <p style="color:rgba(245,240,232,.6);font-size:1rem;line-height:1.75;">
+        Síguenos en Instagram para ver las novedades, el ambiente y los momentos especiales del Distrito 00.
+      </p>
+      <a href="https://instagram.com/distrito00_" target="_blank" class="ig-handle">
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
+        @distrito00_
+      </a>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="footer-logo">Distrito 00 Café &amp; Copas</div>
+    <div class="footer-text">C. del Océano Atlántico, 1 · 28821 Coslada, Madrid</div>
+  </footer>
+
+  <!-- THREE.JS -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- GSAP -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+
+  <script>
+    /* ─────────────────────────────────────────────
+       FONDO 3D – partículas bokeh doradas
+    ───────────────────────────────────────────── */
+    (function () {
+      const canvas = document.getElementById('bg3d');
+      const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+      const scene  = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 500);
+      camera.position.z = 38;
+
+      /* Textura bokeh – degradado radial dorado */
+      function makeBokeh() {
+        const c = document.createElement('canvas');
+        c.width = c.height = 64;
+        const ctx = c.getContext('2d');
+        const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+        g.addColorStop(0,    'rgba(240,190,90,1)');
+        g.addColorStop(0.22, 'rgba(200,130,50,0.75)');
+        g.addColorStop(0.55, 'rgba(160,90,30,0.2)');
+        g.addColorStop(1,    'rgba(120,60,10,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 64, 64);
+        return new THREE.CanvasTexture(c);
+      }
+      const bokehTex = makeBokeh();
+
+      /* Crear una capa de partículas */
+      function makeLayer(count, spread, size, speedBase, opacity) {
+        const pos    = new Float32Array(count * 3);
+        const speeds = new Float32Array(count);
+        for (let i = 0; i < count; i++) {
+          pos[i*3]   = (Math.random() - 0.5) * spread;
+          pos[i*3+1] = (Math.random() - 0.5) * 90;
+          pos[i*3+2] = (Math.random() - 0.5) * spread * 0.45;
+          speeds[i]  = speedBase * (0.6 + Math.random() * 0.8);
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        const mat = new THREE.PointsMaterial({
+          map: bokehTex, size, transparent: true, opacity,
+          sizeAttenuation: true,
+          blending: THREE.AdditiveBlending, depthWrite: false,
+        });
+        const pts = new THREE.Points(geo, mat);
+        scene.add(pts);
+        return { pts, geo, speeds, count };
+      }
+
+      const layers = [
+        makeLayer(130, 130, 0.75, 0.022, 0.55),  /* pequeñas y rápidas */
+        makeLayer(60,  110, 1.8,  0.013, 0.30),  /* medias             */
+        makeLayer(22,   90, 4.2,  0.007, 0.18),  /* grandes bokeh      */
+      ];
+
+      let scrollY = 0, mx = 0, my = 0, tx = 0, ty = 0;
+      window.addEventListener('scroll',    () => { scrollY = window.scrollY; });
+      window.addEventListener('mousemove', e => {
+        mx = (e.clientX / window.innerWidth  - 0.5) * 4.5;
+        my = (e.clientY / window.innerHeight - 0.5) * 2.5;
+      });
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      const clock = new THREE.Clock();
+
+      (function animate() {
+        requestAnimationFrame(animate);
+        const t = clock.getElapsedTime();
+
+        layers.forEach(({ pts, geo, speeds, count }) => {
+          const p = geo.attributes.position.array;
+          for (let i = 0; i < count; i++) {
+            p[i*3+1] += speeds[i];
+            if (p[i*3+1] > 45)  p[i*3+1] = -45;
+            p[i*3]   += Math.sin(t * 0.25 + i * 0.7) * 0.0015;
+          }
+          geo.attributes.position.needsUpdate = true;
+
+          /* Scroll: rotación + desplazamiento vertical */
+          pts.rotation.y    = scrollY * 0.00045;
+          pts.position.y    = -scrollY * 0.004;
+        });
+
+        /* Parallax de cámara con ratón (lerp suave) */
+        tx += (mx - tx) * 0.028;
+        ty += (my - ty) * 0.028;
+        camera.position.x = tx;
+        camera.position.y = -ty;
+        camera.lookAt(0, 0, 0);
+
+        renderer.render(scene, camera);
+      })();
+    })();
+
+    /* ─────────────────────────────────────────────
+       GSAP – animaciones de scroll
+    ───────────────────────────────────────────── */
+    gsap.registerPlugin(ScrollTrigger);
+
+    /* Navbar */
+    window.addEventListener('scroll', () => {
+      document.getElementById('navbar').classList.toggle('scrolled', window.scrollY > 60);
+    });
+
+    /* Hero entrada */
+    const tl = gsap.timeline({ delay: 0.35 });
+    tl.to('#heroEyebrow', { opacity: 1, duration: 0.85, ease: 'power2.out' })
+      .to('#heroTitle',   { opacity: 1, y: 0, duration: 1.05, ease: 'power3.out' }, '-=0.4')
+      .to('#heroSub',     { opacity: 1, y: 0, duration: 0.85, ease: 'power2.out' }, '-=0.5')
+      .to('#heroCta',     { opacity: 1, duration: 0.65, ease: 'power2.out' }, '-=0.35');
+
+    /* Hero parallax fondo */
+    gsap.to('#heroBg', {
+      yPercent: 32, ease: 'none',
+      scrollTrigger: { trigger: '#hero', start: 'top top', end: 'bottom top', scrub: true }
+    });
+
+    /* Reveals genéricos */
+    gsap.utils.toArray('.reveal').forEach(el => {
+      gsap.fromTo(el,
+        { opacity: 0, y: 52 },
+        { opacity: 1, y: 0, duration: 0.9, ease: 'power2.out',
+          scrollTrigger: { trigger: el, start: 'top 86%', toggleActions: 'play none none none' } }
+      );
+    });
+    gsap.utils.toArray('.reveal-left').forEach(el => {
+      gsap.fromTo(el,
+        { opacity: 0, x: -65 },
+        { opacity: 1, x: 0, duration: 1.05, ease: 'power2.out',
+          scrollTrigger: { trigger: el, start: 'top 86%', toggleActions: 'play none none none' } }
+      );
+    });
+    gsap.utils.toArray('.reveal-right').forEach(el => {
+      gsap.fromTo(el,
+        { opacity: 0, x: 65 },
+        { opacity: 1, x: 0, duration: 1.05, ease: 'power2.out',
+          scrollTrigger: { trigger: el, start: 'top 86%', toggleActions: 'play none none none' } }
+      );
+    });
+
+    /* Carta stagger */
+    gsap.utils.toArray('.carta-item').forEach((el, i) => {
+      gsap.fromTo(el,
+        { opacity: 0, y: 65, scale: 0.94 },
+        { opacity: 1, y: 0, scale: 1, duration: 1.1, delay: i * 0.18, ease: 'power2.out',
+          scrollTrigger: { trigger: el, start: 'top 87%', toggleActions: 'play none none none' } }
+      );
+    });
+
+    /* Galería stagger */
+    gsap.utils.toArray('.galeria-item').forEach((el, i) => {
+      gsap.fromTo(el,
+        { opacity: 0, y: 42, scale: 0.95 },
+        { opacity: 1, y: 0, scale: 1, duration: 0.85, delay: i * 0.1, ease: 'power2.out',
+          scrollTrigger: { trigger: el, start: 'top 89%', toggleActions: 'play none none none' } }
+      );
+    });
+
+    /* Horarios stagger */
+    gsap.utils.toArray('.horario-row').forEach((el, i) => {
+      gsap.fromTo(el,
+        { opacity: 0, x: -22 },
+        { opacity: 1, x: 0, duration: 0.5, delay: i * 0.07, ease: 'power1.out',
+          scrollTrigger: { trigger: '.horarios-table', start: 'top 86%', toggleActions: 'play none none none' } }
+      );
+    });
+  </script>
+</body>
+</html>
